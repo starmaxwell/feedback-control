@@ -12,8 +12,9 @@ from scipy.integrate import solve_ivp
 
 
 class Potential:
-    def __init__(self, f, G, xs, order, weights=None):
-        """order -- наибольшая взвешенная степень сохраняемых мономов."""
+    def __init__(self, f, G, xs, order, weights=None, Q=None):
+        """order -- наибольшая взвешенная степень сохраняемых мономов; Q -- матрица из (5.2)."""
+        self.Q = sp.Matrix(Q) if Q is not None else sp.eye(len(xs))
         self.xs, self.n, self.m = list(xs), len(xs), G.shape[1]
         self.order = order
         self.w = weights or [1] * self.n
@@ -56,7 +57,7 @@ class Potential:
 
     def _build(self):
         self.Minv = self._inv()
-        r2 = sum(x**2 for x in self.xs)
+        X = sp.Matrix(self.xs); r2 = sp.expand((X.T * self.Q * X)[0])
         self.Vf = sp.expand(r2 / 2 + self.L(self.cut((self.f.T * self.f)[0])))
         self.VfG = sp.expand(self.Vf + self.L(self.Delta(self.f + self.grad(self.Vf))))
         self.V = sp.expand(self.VfG + self.L(self.E(self.f + self.grad(self.VfG))))
